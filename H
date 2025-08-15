@@ -1,0 +1,198 @@
+export const mockCafes = [
+  {
+    id: 'c1',
+    name: 'Cafe Aroma',
+    location: { lat: 35.6895, lng: 51.3890 },
+    coffees: [
+      {
+        id: '1',
+        name: 'Ethiopian Yirgacheffe',
+        origin: 'Ethiopia',
+        elevation: 2100,
+        flavorNotes: ['Flowers', 'Citrus', 'Caramel'],
+        process: 'Natural',
+      },
+      {
+        id: '2',
+        name: 'Colombian Huila',
+        origin: 'Colombia',
+        elevation: 1800,
+        flavorNotes: ['Chocolate', 'Nut', 'Caramel'],
+        process: 'Washed',
+      },
+    ],
+  },
+  {
+    id: 'c2',
+    name: 'Bean & Brew',
+    location: { lat: 35.6950, lng: 51.4000 },
+    coffees: [
+      {
+        id: '3',
+        name: 'Kenyan AA',
+        origin: 'Kenya',
+        elevation: 1700,
+        flavorNotes: ['Berries', 'Citrus', 'Tea-like'],
+        process: 'Washed',
+      },
+    ],
+  },
+];
+
+
+
+// app.config.js
+const brand = require('./branding/brand.json');
+
+export default ({ config }) => ({
+  ...config,
+  name: brand.appName,
+  slug: brand.appName.toLowerCase().replace(/\s+/g, '-'),
+  scheme: brand.appName.toLowerCase(),
+  orientation: 'portrait',
+  icon: './assets/logo.png',
+  userInterfaceStyle: 'light',
+  extra: {
+    BRAND: brand,
+    GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY
+  },
+  ios: {
+    bundleIdentifier: brand.storeBundleId,
+    supportsTablet: false,
+    infoPlist: {
+      NSLocationWhenInUseUsageDescription: 'برای نمایش کافه‌های نزدیک به موقعیت شما نیاز داریم.'
+    }
+  },
+  android: {
+    package: brand.storePackage,
+    permissions: ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION'],
+    adaptiveIcon: { foregroundImage: './assets/logo.png', backgroundColor: '#FFFFFF' }
+  },
+  plugins: [
+    'expo-location'
+  ]
+});
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import MapView, { Marker, Callout } from 'react-native-maps';
+import { mockCafes } from '../utils/mockData';
+
+export default function MapScreen({ navigation }) {
+  return (
+    <MapView
+      style={styles.map}
+      initialRegion={{
+        latitude: 35.6895,
+        longitude: 51.3890,
+        latitudeDelta: 0.05,
+        longitudeDelta: 0.05,
+      }}
+    >
+      {mockCafes.map((cafe) => (
+        <Marker
+          key={cafe.id}
+          coordinate={{
+            latitude: cafe.location.lat,
+            longitude: cafe.location.lng,
+          }}
+          title={cafe.name}
+        >
+          <Callout>
+            <View style={styles.callout}>
+              <Text style={styles.cafeName}>{cafe.name}</Text>
+              {cafe.coffees.map((coffee) => (
+                <TouchableOpacity
+                  key={coffee.id}
+                  onPress={() => navigation.navigate('CoffeeDetail', { coffee })}
+                >
+                  <Text style={styles.coffeeName}>• {coffee.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Callout>
+        </Marker>
+      ))}
+    </MapView>
+  );
+}
+
+const styles = StyleSheet.create({
+  map: {
+    flex: 1,
+  },
+  callout: {
+    width: 200,
+  },
+  cafeName: {
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  coffeeName: {
+    color: '#6F4E37',
+    marginBottom: 2,
+  },
+});
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+
+export default function CoffeeDetail({ route }) {
+  const { coffee } = route.params;
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.name}>{coffee.name}</Text>
+      <Text style={styles.label}>Origin: <Text style={styles.value}>{coffee.origin}</Text></Text>
+      <Text style={styles.label}>Elevation: <Text style={styles.value}>{coffee.elevation} m</Text></Text>
+      <Text style={styles.label}>Process: <Text style={styles.value}>{coffee.process}</Text></Text>
+      <Text style={styles.label}>Flavor Notes:</Text>
+      {coffee.flavorNotes.map((note, idx) => (
+        <Text key={idx} style={styles.note}>• {note}</Text>
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 16,
+    backgroundColor: '#F9F5F0',
+  },
+  name: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 12,
+    color: '#6F4E37',
+  },
+  label: {
+    fontWeight: '600',
+    marginTop: 8,
+  },
+  value: {
+    fontWeight: '400',
+    color: '#333',
+  },
+  note: {
+    marginLeft: 8,
+  },
+});
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import MapScreen from './screens/MapScreen';
+import CoffeeDetail from './screens/CoffeeDetail';
+
+const Stack = createStackNavigator();
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen name="Map" component={MapScreen} />
+        <Stack.Screen name="CoffeeDetail" component={CoffeeDetail} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+
